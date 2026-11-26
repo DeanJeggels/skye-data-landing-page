@@ -1,17 +1,22 @@
-# Skye Data — Landing Page
+# Skye Data: Landing Page
 
 Static single-page site for **skye-data.net**. Brand colours and fonts are taken directly from the app's `globals.css` (cyan `#22d3ee` accent on `#0a0e14`, Inter + JetBrains Mono).
 
 ## Files
-- `index.html` — the landing page, self-contained (Google Fonts via CDN, no build step)
-- `book.html` — Cal.com booking embed
-- `contact.html` — contact form → n8n webhook `skye-contact` → Supabase CRM `fdr_leads` + Gmail notify/auto-reply
-- `calculator.html` — readout-burden cost calculator (vanilla JS, no build). Form posts to n8n webhook
-  `skye-calculator` → inserts into `fdr_calculator_submissions` (Supabase "Skye Data Licensing" project,
-  anon key + insert-only RLS) → Gmail notify to admin@ + auto-reply. Workflow: "Skye Data Calculator Leads" on n8n.
+- `index.html`: the landing page, self-contained (Google Fonts via CDN, no build step)
+- `book.html`: Cal.com booking embed
+- `contact.html`: contact form → n8n workflow "Skye Data Contact Form" (webhook `skye-contact-c16591de361a`)
+  → Supabase `fdr_leads` + Gmail notify to team@. No auto-reply.
+- `calculator.html`: readout-burden cost calculator (vanilla JS, no build). Form posts to n8n workflow
+  "Skye Data Calculator Leads" (webhook `skye-calculator-43c2722636d4`) → inserts into `fdr_calculator_submissions`
+  (Supabase project "Skye Data", with the service key; the public key cannot insert) → Gmail notify to team@. No auto-reply.
+- Both forms carry a Cloudflare Turnstile widget (the sitekey is in each page; the secret is an n8n credential).
+  n8n checks the token with Cloudflare (hostname must be skye-data.net), checks the hidden `company_website`
+  honeypot and the field limits, and HTML-escapes every field before it goes into an email. Anything else gets
+  HTTP 400. Changed 26 Nov 2026 after the old webhook addresses were probed with junk and injection strings.
 - `favicon.ico`
 
-## Deploy via Netlify (recommended — already in your stack)
+## Deploy via Netlify (recommended, already in your stack)
 1. `git init && git add -A && git commit -m "Skye Data landing"` then push to a GitHub repo (e.g. `skye-data-landing`).
 2. Netlify → **Add new site → Import from GitHub** → pick the repo. Build command: *none*. Publish directory: `.` (root).
 3. Netlify → **Domain management → Add custom domain** → `skye-data.net` (add `www` too).
@@ -30,7 +35,7 @@ Set the Xero app's **Company or application URL** to `https://skye-data.net` onc
 
 ## Editing notes
 - Copy is value-led by design: no Skye pricing and no "cheaper than" claims anywhere on the site.
-  The calculator shows only the visitor's own costs — keep it that way.
+  The calculator shows only the visitor's own costs. Keep it that way.
 - Calculator seed figures (R8,000/outsourced readout, 0.6 h daily readout, 70 kg fuel waste) are
-  editable defaults, not research-backed constants — Muller owns whether they change.
+  editable defaults, not research-backed constants. Muller owns whether they change.
 - All colours are CSS variables: `:root` in `styles.css` (site) and `.sheet` in `calculator.html` (worksheet).

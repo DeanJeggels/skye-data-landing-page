@@ -13,6 +13,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="styles.css" />
+<!-- Cloudflare Turnstile bot check. Loaded from Cloudflare's own address, never proxied or cached
+     (their docs). render=explicit: the page script below picks the widget size and calls render. -->
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=skyeTurnstileReady" defer></script>
 </head>
 <body class="grid-bg">
 
@@ -75,6 +78,8 @@
           <textarea id="message" name="message" maxlength="4000" required placeholder="Recorders, ICDs, what you are trying to do..."></textarea>
         </div>
 
+        <div id="ts-widget" style="margin:4px 0 16px;min-height:65px"></div>
+
         <button type="submit" class="btn btn-primary submit" id="submitBtn">Send message</button>
         <div class="status" id="status" role="status" aria-live="polite"></div>
 
@@ -94,12 +99,28 @@
   </footer>
 
   <script>
-    // Point this at the n8n production webhook URL once the workflow is active.
-    const N8N_WEBHOOK_URL = "https://n8n-uq4a.onrender.com/webhook/skye-contact";
+    // n8n workflow "Skye Data Contact Form". It accepts a post only with a valid Cloudflare
+    // Turnstile token, so the widget above the button has to finish before the form can send.
+    const N8N_WEBHOOK_URL = "https://n8n-uq4a.onrender.com/webhook/skye-contact-c16591de361a";
+    const TURNSTILE_SITEKEY = "0x4AAAAAAFiXy9fXZ1LgT4QJ";
 
     const form = document.getElementById("contactForm");
     const statusEl = document.getElementById("status");
     const btn = document.getElementById("submitBtn");
+    let widgetId = null;
+
+    // Cloudflare's script calls this once it has loaded (onload= in the tag in <head>).
+    // The flexible widget needs at least 300px, so narrow phones get the compact one.
+    window.skyeTurnstileReady = function () {
+      const box = document.getElementById("ts-widget");
+      widgetId = turnstile.render(box, {
+        sitekey: TURNSTILE_SITEKEY,
+        theme: "dark",
+        size: box.clientWidth < 300 ? "compact" : "flexible",
+      });
+    };
+    const turnstileToken = () => (widgetId !== null && window.turnstile ? turnstile.getResponse(widgetId) || "" : "");
+    const resetTurnstile = () => { if (widgetId !== null && window.turnstile) turnstile.reset(widgetId); };
 
     function show(kind, msg) {
       statusEl.className = "status show " + kind;
@@ -122,10 +143,17 @@
         message: form.message.value.trim(),
         source: "skye-data.net contact form",
         submitted_at: new Date().toISOString(),
+        company_website: form.company_website.value,
       };
 
       if (data.name.length < 2 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(data.email) || data.company.length < 1 || data.message.length < 10) {
         show("err", "Please add your name, a valid email, your operator, and a short message (10+ characters).");
+        return;
+      }
+
+      data.turnstile_token = turnstileToken();
+      if (!data.turnstile_token) {
+        show("err", "Please wait for the security check above to finish, then send again. If it does not load, email team@skye-data.net.");
         return;
       }
 
@@ -142,12 +170,16 @@
           signal: ctrl.signal,
         });
         clearTimeout(t);
+        if (res.status === 400) throw new Error("rejected");
         if (!res.ok) throw new Error("bad status");
         show("ok", "Thanks. Your message is in. We will reply to " + data.email + " shortly.");
         form.reset();
       } catch (err) {
-        show("err", "Something went wrong sending that. Email team@skye-data.net and we will pick it up.");
+        show("err", err.message === "rejected"
+          ? "We could not verify that send. Please try again, or email team@skye-data.net."
+          : "Something went wrong sending that. Email team@skye-data.net and we will pick it up.");
       } finally {
+        resetTurnstile(); // a token works once, so every attempt needs a fresh one
         btn.disabled = false;
         btn.textContent = original;
       }

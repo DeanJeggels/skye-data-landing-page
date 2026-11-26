@@ -188,6 +188,9 @@
     .sd-stack div, .sd-bar-fill { transition: none; }
   }
 </style>
+<!-- Cloudflare Turnstile bot check. Loaded from Cloudflare's own address, never proxied or cached
+     (their docs). render=explicit: the page script picks the widget size and calls render. -->
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=skyeTurnstileReady" defer></script>
 </head>
 <body class="grid-bg">
 
@@ -382,6 +385,7 @@
                       email team@skye-data.net.
                     </label>
                   </div>
+                  <div id="ts-widget" style="margin:0 0 12px;min-height:65px"></div>
                   <button type="submit" class="sd-submit" id="sd-submit">Send my figures</button>
                   <div class="sd-status" id="sd-status" role="status" aria-live="polite"></div>
                 </form>
@@ -420,7 +424,10 @@
 (function () {
   "use strict";
 
-  var N8N_WEBHOOK_URL = "https://n8n-uq4a.onrender.com/webhook/skye-calculator";
+  // n8n workflow "Skye Data Calculator Leads". It accepts a post only with a valid Cloudflare
+  // Turnstile token, so the widget above the send button has to finish first.
+  var N8N_WEBHOOK_URL = "https://n8n-uq4a.onrender.com/webhook/skye-calculator-43c2722636d4";
+  var TURNSTILE_SITEKEY = "0x4AAAAAAFiXy9fXZ1LgT4QJ";
   var DENSITY = 0.8;          // Jet A-1 kg per litre
   var FTE_HOURS = 1800;       // productive hours per person per year (disclosed in footer)
   var HUES = ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)", "var(--c5)", "var(--c6)"];
@@ -727,6 +734,20 @@
   var btn = document.getElementById("sd-submit");
   function show(kind, msg) { statusEl.className = "sd-status show " + kind; statusEl.textContent = msg; }
 
+  // Cloudflare's script calls this once it has loaded (onload= in the tag in <head>).
+  // The flexible widget needs at least 300px, so narrow phones get the compact one.
+  var widgetId = null;
+  window.skyeTurnstileReady = function () {
+    var box = document.getElementById("ts-widget");
+    widgetId = turnstile.render(box, {
+      sitekey: TURNSTILE_SITEKEY,
+      theme: "light",
+      size: box.clientWidth < 300 ? "compact" : "flexible"
+    });
+  };
+  function turnstileToken() { return widgetId !== null && window.turnstile ? turnstile.getResponse(widgetId) || "" : ""; }
+  function resetTurnstile() { if (widgetId !== null && window.turnstile) turnstile.reset(widgetId); }
+
   form.addEventListener("submit", function (e) {
     e.preventDefault();
     statusEl.className = "sd-status";
@@ -744,10 +765,18 @@
       return;
     }
 
+    var token = turnstileToken();
+    if (!token) {
+      show("err", "Please wait for the security check above to finish, then send again. If it does not load, email team@skye-data.net.");
+      return;
+    }
+
     var m = compute(state);
     var payload = {
       source: "skye-data.net calculator",
       submitted_at: new Date().toISOString(),
+      turnstile_token: token,
+      company_website: form.company_website.value,
       contact: { name: name, company: company, email: email, message: message, consent: consent },
       fleet: {
         aircraft: state.tails,
@@ -789,13 +818,17 @@
       signal: ctrl.signal
     }).then(function (res) {
       clearTimeout(t);
+      if (res.status === 400) throw new Error("rejected");
       if (!res.ok) throw new Error("bad status");
       set("form-wrap", '<div class="sd-status show ok" role="status" tabindex="-1">Thanks &mdash; we have your figures. We will come back to ' +
         esc(email) + ' with a review of where the numbers look high or low against comparable operations.</div>');
       var ok = document.querySelector("#form-wrap .sd-status");
       if (ok) ok.focus();                          // the form (and its focused button) just got replaced
-    }).catch(function () {
-      show("err", "Something went wrong sending that. Email team@skye-data.net and we will pick it up.");
+    }).catch(function (err) {
+      show("err", err && err.message === "rejected"
+        ? "We could not verify that send. Please try again, or email team@skye-data.net."
+        : "Something went wrong sending that. Email team@skye-data.net and we will pick it up.");
+      resetTurnstile();                            // a token works once, so a retry needs a fresh one
       btn.disabled = false;
       btn.textContent = original;
     });
