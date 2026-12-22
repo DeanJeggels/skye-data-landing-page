@@ -43,9 +43,6 @@
       </div>
 
       <form id="contactForm" class="form-card reveal" style="animation-delay:.08s" novalidate>
-        <!-- honeypot: hidden from people, filled by bots -->
-        <input type="text" name="company_website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true" />
-
         <div class="row2">
           <div class="field">
             <label for="name">Full name <span class="req">*</span></label>
@@ -145,9 +142,6 @@
       e.preventDefault();
       statusEl.className = "status";
 
-      // honeypot: pretend success for bots
-      if (form.company_website.value) { show("ok", "Thanks, we will be in touch."); form.reset(); return; }
-
       const data = {
         name: form.name.value.trim(),
         email: form.email.value.trim(),
@@ -157,7 +151,6 @@
         message: form.message.value.trim(),
         source: "skye-data.net contact form",
         submitted_at: new Date().toISOString(),
-        company_website: form.company_website.value,
       };
 
       if (data.name.length < 2 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(data.email) || data.company.length < 1 || data.message.length < 10) {

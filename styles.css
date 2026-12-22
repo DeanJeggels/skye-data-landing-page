@@ -79,7 +79,6 @@ header.nav { position: sticky; top: 0; z-index: 50; background: rgba(10,14,20,0.
 .field input:focus, .field textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(34,211,238,0.15); }
 .field textarea { resize: vertical; min-height: 110px; }
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-.hp { position: absolute; left: -9999px; opacity: 0; height: 0; width: 0; }
 .submit { width: 100%; justify-content: center; font-size: 1rem; padding: 13px; margin-top: 6px; }
 .status { margin-top: 18px; font-size: 0.92rem; text-align: center; border-radius: 9px; padding: 12px; display: none; }
 .status.show { display: block; }

@@ -364,7 +364,6 @@
                   including if it looks like you are already running this efficiently.
                 </p>
                 <form class="sd-form" id="calcForm" novalidate>
-                  <input type="text" name="company_website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true" />
                   <div class="row">
                     <label for="sd-n">Your name <span class="req">*</span></label>
                     <input id="sd-n" name="name" type="text" maxlength="200" autocomplete="name" aria-required="true" />
@@ -766,8 +765,6 @@
     e.preventDefault();
     statusEl.className = "sd-status";
 
-    if (form.company_website.value) { show("ok", "Thanks, we will be in touch."); form.reset(); return; }
-
     var name = form.name.value.trim();
     var company = form.company.value.trim();
     var email = form.email.value.trim();
@@ -790,7 +787,6 @@
       source: "skye-data.net calculator",
       submitted_at: new Date().toISOString(),
       turnstile_token: token,
-      company_website: form.company_website.value,
       contact: { name: name, company: company, email: email, message: message, consent: consent },
       fleet: {
         aircraft: state.tails,
