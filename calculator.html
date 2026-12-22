@@ -161,6 +161,11 @@
   .sd-form textarea { resize: vertical; min-height: 64px; }
   .sd-consent { display: flex; gap: 8px; align-items: flex-start; font-size: 11.5px; color: var(--w-mid); line-height: 1.45; margin-bottom: 12px; }
   .sd-consent input { margin-top: 2px; flex: none; accent-color: var(--w-accent); }
+  .sd-notice { font-size: 11.5px; color: var(--w-mid); line-height: 1.5; margin: 0 0 12px; }
+  .sd-notice summary { cursor: pointer; padding: 6px 0; font-weight: 500; color: var(--w-accent); }
+  .sd-notice p { margin: 0 0 8px; }
+  .sd-notice b { color: var(--w-ink); font-weight: 600; }
+  .sd-notice a { color: var(--w-accent); text-decoration: underline; }
   .sd-submit { padding: 10px 20px; font-family: var(--sans); font-size: 14px; font-weight: 600; background: var(--w-ink); color: #fff;
     border: 0; cursor: pointer; border-radius: 0; min-height: 44px; }
   .sd-submit:hover { background: var(--w-accent); }
@@ -385,6 +390,15 @@
                       email team@skye-data.net.
                     </label>
                   </div>
+                  <!-- Privacy notice, POPIA section 18. The contact form carries the same notice. Change both together. -->
+                  <details class="sd-notice">
+                    <summary>Privacy notice</summary>
+                    <p><b>Who is responsible.</b> Dean Jeggels, for Skye Data, 15 Dageraad Street, Jeffreys Bay, 6330, South Africa. Email <a href="mailto:team@skye-data.net">team@skye-data.net</a>.</p>
+                    <p><b>What we need.</b> Your name, your email and the tick above, so we can send the review, and the figures you entered, so we can prepare it. The other boxes are up to you, and so is sending the form at all.</p>
+                    <p><b>Where it goes.</b> Into our database in Germany, under EU data protection law, and to our inbox. The companies that run our email, security check and AI tools (Google, Cloudflare and Anthropic) handle some of it in the United States and elsewhere, under contracts that make them protect it. We never sell it or pass it on for marketing.</p>
+                    <p><b>How long.</b> While we are in touch, or until you ask us to delete it.</p>
+                    <p><b>Your rights.</b> Ask us to show, correct or delete what we hold, or object to us using it, at <a href="mailto:team@skye-data.net">team@skye-data.net</a>. You can also complain to the Information Regulator: <a href="mailto:enquiries@inforegulator.org.za">enquiries@inforegulator.org.za</a> or 010 023 5200.</p>
+                  </details>
                   <div id="ts-widget" style="margin:0 0 12px;min-height:65px"></div>
                   <button type="submit" class="sd-submit" id="sd-submit">Send my figures</button>
                   <div class="sd-status" id="sd-status" role="status" aria-live="polite"></div>
@@ -687,7 +701,7 @@
     }).join(""));
     set("out-hard", Rm(m.hard));
     set("out-soft", Rm(m.soft));
-    set("out-softSub", sep(m.hours) + " hours a year &mdash; " + m.fte.toFixed(1) + " full-time staff");
+    set("out-softSub", sep(m.hours) + " hours a year, about " + m.fte.toFixed(1) + " full-time staff");
     set("out-tot", Rm(m.tot));
     set("out-perTail", R(m.perTail));
     set("out-perEvent", R(m.perEvent));
@@ -700,7 +714,7 @@
     if (m.soft > m.hard && m.tot > 0) {
       flag.hidden = false;
       set("out-softFlagText", "On these numbers, " + ((m.soft / m.tot) * 100).toFixed(0) +
-        "% of your readout burden is your own staff's time &mdash; roughly " + m.fte.toFixed(1) +
+        "% of your readout burden is your own staff's time, roughly " + m.fte.toFixed(1) +
         " full-time people. It never appears in a procurement review because nobody bills you for it, which is exactly why it tends to grow unnoticed. Worth checking the hours-per-event figures against what your team actually logs.");
     } else { flag.hidden = true; }
 
@@ -708,7 +722,7 @@
       fmtT(m.fuelKg) + "</b> tonnes/yr &middot; <b>" + Rm(m.fuelValue) + "</b>/yr<br />at <b>R" +
       (state.fuelPrice / DENSITY).toFixed(2) + "</b>/kg (0.80 kg/L)");
     set("out-easyjet", "easyJet's descent-profile optimisation programme realised an average of 25 kg per flight across 228 aircraft, rising to 30 kg where crews used managed descent for at least 60% of the descent. That is fuel actually <i>saved</i>, from the descent alone. Your figure above is " +
-      kgSaved.toFixed(1) + " kg across every phase of flight &mdash; if it sits well below 25 kg, you are probably being too hard on yourself.");
+      kgSaved.toFixed(1) + " kg across every phase of flight. If it sits well below 25 kg, you are probably being too hard on yourself.");
 
     set("out-fuelVal", Rm(m.fuelValue));
     set("out-fuelSub", "a year if you save " + state.capture + "% of it &middot; " + fmtT(m.fuelKg) +
@@ -724,7 +738,7 @@
       return "<tr><td>" + b.c + "% of what was found" + (b.now ? " (your setting)" : "") + "</td><td>" +
         fmtT(b.kg) + " t</td><td class=\"pos\">" + Rm(b.v) + "</td></tr>";
     }).join(""));
-    set("out-fuelFlag", "The full bar is every rand of wasted fuel the data found &mdash; " + Rm(m.fuelCeiling) +
+    set("out-fuelFlag", "The full bar is every rand of wasted fuel the data found, " + Rm(m.fuelCeiling) +
       " a year. Nobody gets all of it, and no software gets any of it on its own. Flight data shows where the fuel is going; your crews and ops team decide whether to change anything. The bars are what a programme could reach, not what it will hand you.");
   }
 
@@ -820,7 +834,7 @@
       clearTimeout(t);
       if (res.status === 400) throw new Error("rejected");
       if (!res.ok) throw new Error("bad status");
-      set("form-wrap", '<div class="sd-status show ok" role="status" tabindex="-1">Thanks &mdash; we have your figures. We will come back to ' +
+      set("form-wrap", '<div class="sd-status show ok" role="status" tabindex="-1">Thanks. We have your figures. We will come back to ' +
         esc(email) + ' with a review of where the numbers look high or low against comparable operations.</div>');
       var ok = document.querySelector("#form-wrap .sd-status");
       if (ok) ok.focus();                          // the form (and its focused button) just got replaced

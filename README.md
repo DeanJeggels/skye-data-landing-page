@@ -14,6 +14,9 @@ Static single-page site for **skye-data.net**. Brand colours and fonts are taken
   n8n checks the token with Cloudflare (hostname must be skye-data.net), checks the hidden `company_website`
   honeypot and the field limits, and HTML-escapes every field before it goes into an email. Anything else gets
   HTTP 400. Changed 26 Nov 2026 after the old webhook addresses were probed with junk and injection strings.
+- Both forms carry a short privacy notice (POPIA section 18): who is responsible and the address, what is needed and why,
+  where it goes, how long it is kept, and the person's rights. Keep the two copies the same, and update them if the
+  providers behind the forms change (Render and Supabase in Frankfurt, Google email, Cloudflare Turnstile, Anthropic).
 - `favicon.ico`
 
 ## Deploy via Netlify (recommended, already in your stack)

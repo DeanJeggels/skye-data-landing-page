@@ -85,6 +85,11 @@ header.nav { position: sticky; top: 0; z-index: 50; background: rgba(10,14,20,0.
 .status.show { display: block; }
 .status.ok { color: var(--success); background: rgba(52,211,153,0.08); border: 1px solid rgba(52,211,153,0.3); }
 .status.err { color: var(--danger); background: rgba(248,113,113,0.08); border: 1px solid rgba(248,113,113,0.3); }
+.notice { font-size: 0.86rem; color: var(--fg-muted); line-height: 1.55; margin: 0 0 18px; }
+.notice summary { cursor: pointer; padding: 6px 0; font-weight: 500; color: var(--accent-2); }
+.notice details p { margin: 0 0 10px; }
+.notice b { color: var(--fg); font-weight: 600; }
+.notice a { color: var(--accent-2); text-decoration: underline; }
 .form-aside { text-align: center; color: var(--fg-dim); font-size: 0.86rem; margin-top: 22px; }
 .form-aside a { color: var(--accent-2); }
 
