@@ -11,9 +11,12 @@ Static single-page site for **skye-data.net**. Brand colours and fonts are taken
   "Skye Data Calculator Leads" (webhook `skye-calculator-43c2722636d4`) → inserts into `fdr_calculator_submissions`
   (Supabase project "Skye Data", with the service key; the public key cannot insert) → Gmail notify to team@. No auto-reply.
 - Both forms carry a Cloudflare Turnstile widget (the sitekey is in each page; the secret is an n8n credential).
-  n8n checks the token with Cloudflare (hostname must be skye-data.net), checks the hidden `company_website`
-  honeypot and the field limits, and HTML-escapes every field before it goes into an email. Anything else gets
-  HTTP 400. Changed 26 Nov 2026 after the old webhook addresses were probed with junk and injection strings.
+  n8n checks the token with Cloudflare (hostname must be skye-data.net) and the field limits, and HTML-escapes
+  every field before it goes into an email. Anything else gets HTTP 400. Changed 26 Nov 2026 after the old
+  webhook addresses were probed with junk and injection strings.
+- The widget behind the sitekey must list `skye-data.net` under Hostname Management in Cloudflare. If it does not,
+  Cloudflare answers error 110200 and nobody can send. When the check fails for any reason, both forms say so and
+  offer an email that already holds what was typed.
 - Both forms carry a short privacy notice (POPIA section 18): who is responsible and the address, what is needed and why,
   where it goes, how long it is kept, and the person's rights. Keep the two copies the same, and update them if the
   providers behind the forms change (Render and Supabase in Frankfurt, Google email, Cloudflare Turnstile, Anthropic).

@@ -119,15 +119,19 @@
     const statusEl = document.getElementById("status");
     const btn = document.getElementById("submitBtn");
     let widgetId = null;
+    let checkFailed = false;
 
     // Cloudflare's script calls this once it has loaded (onload= in the tag in <head>).
     // The flexible widget needs at least 300px, so narrow phones get the compact one.
+    // After an error Cloudflare tries again by itself. Until that works, people get our address.
     window.skyeTurnstileReady = function () {
       const box = document.getElementById("ts-widget");
       widgetId = turnstile.render(box, {
         sitekey: TURNSTILE_SITEKEY,
         theme: "dark",
         size: box.clientWidth < 300 ? "compact" : "flexible",
+        "error-callback": () => { checkFailed = true; offerEmail(); },
+        callback: () => { if (checkFailed) statusEl.className = "status"; checkFailed = false; },
       });
     };
     const turnstileToken = () => (widgetId !== null && window.turnstile ? turnstile.getResponse(widgetId) || "" : "");
@@ -136,6 +140,15 @@
     function show(kind, msg) {
       statusEl.className = "status show " + kind;
       statusEl.textContent = msg;
+    }
+
+    // The way out when the security check does not work: an email that already holds what was typed.
+    function offerEmail() {
+      show("err", "The security check is not working right now, so this form cannot send. Please ");
+      const link = document.createElement("a");
+      link.href = "mailto:team@skye-data.net?subject=" + encodeURIComponent("Message for Skye Data") + "&body=" + encodeURIComponent(form.message.value.trim());
+      link.textContent = "email team@skye-data.net";
+      statusEl.append(link, " instead.");
     }
 
     form.addEventListener("submit", async (e) => {
@@ -160,7 +173,9 @@
 
       data.turnstile_token = turnstileToken();
       if (!data.turnstile_token) {
-        show("err", "Please wait for the security check above to finish, then send again. If it does not load, email team@skye-data.net.");
+        // No widget at all means that Cloudflare's script was blocked or is still loading.
+        if (checkFailed || widgetId === null) offerEmail();
+        else show("err", "Please finish the security check above, then send again.");
         return;
       }
 
